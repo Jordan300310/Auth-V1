@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
+import com.example.auth.auth.models.User;
 import com.example.auth.auth.dto.AuthResponse;
 import com.example.auth.auth.dto.ChangePasswordRequest;
 import com.example.auth.auth.dto.LoginRequest;
@@ -117,7 +117,7 @@ public class UserService {
         revokeAllRefreshTokens(user);
     }
 
-    private RefreshToken createRefreshToken(com.example.auth.auth.models.User user) {
+    private RefreshToken createRefreshToken(User user) {
         RefreshToken token = new RefreshToken();
         token.setUser(user);
         token.setToken(UUID.randomUUID().toString());
@@ -126,7 +126,7 @@ public class UserService {
         return refreshTokenRepository.save(token);
     }
 
-    private void revokeAllRefreshTokens(com.example.auth.auth.models.User user) {
+    private void revokeAllRefreshTokens(User user) {
         var tokens = refreshTokenRepository.findAllByUser(user);
         if (!tokens.isEmpty()) {
             tokens.forEach(t -> t.setRevoked(true));
@@ -134,7 +134,7 @@ public class UserService {
         }
     }
 
-    private List<String> rolesToList(com.example.auth.auth.models.User user) {
+    private List<String> rolesToList(User user) {
         return user.getRoles().stream().map(Enum::name).toList();
     }
 }

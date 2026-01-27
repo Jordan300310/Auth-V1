@@ -1,158 +1,91 @@
-# Auth Service
+# Auth Service (simple)
 
-Servicio de autenticación con JWT (access/refresh) pensado para arquitectura de microservicios.
+Servicio de autenticación JWT sencillo para microservicios. Solo usa access tokens (sin refresh), con registro, login y cambio de contraseña.
 
 ![Build](https://img.shields.io/badge/build-manual-lightgrey)
 ![Java](https://img.shields.io/badge/java-21-blue)
 ![Spring](https://img.shields.io/badge/spring%20boot-3.5.x-brightgreen)
-
-## Qué ofrece
-- Registro y login con JWT.
-- Access token + refresh token.
-- Logout con revocación de refresh token.
-- Cambio de contraseña con invalidación de sesiones.
-- Roles básicos (USER, ADMIN).
-- Respuestas de error consistentes.
 
 ## Requisitos
 - Java 21
 - PostgreSQL
 
 ## Configuración
-Edita src/main/resources/application.properties:
-- spring.datasource.url
-- spring.datasource.username
-- spring.datasource.password
-- jwt.secret (mínimo 32 caracteres)
-- jwt.access-token-expiration-ms
-- jwt.refresh-token-expiration-ms
+Edita `src/main/resources/application.properties`:
+- `spring.datasource.url`, `spring.datasource.username`, `spring.datasource.password`
+- `jwt.secret` (mínimo 32 caracteres, cámbialo por uno fuerte)
+- `jwt.expiration-ms` (ms de vigencia del token, por defecto 86,400,000 = 24h)
 
 ## Ejecutar
 ```bash
 ./mvnw spring-boot:run
 ```
 
+## Modelo de usuario
+- username (único)
+- email (único)
+- nombreCompleto
+- password (cifrada con BCrypt)
+- roles (USER por defecto)
+
 ## Endpoints
 
 ### Registro
-POST /api/auth/register
-
-Request:
+`POST /api/auth/register`
 ```json
 {
-	"username": "juan",
-	"password": "123456"
+  "username": "juan",
+  "email": "juan@mail.com",
+  "nombreCompleto": "Juan Pérez",
+  "password": "secreto123"
 }
 ```
-
-Response:
+Respuesta:
 ```json
 {
-	"username": "juan",
-	"message": "Registro exitoso",
-	"accessToken": "<jwt>",
-	"refreshToken": "<refresh>"
+  "username": "juan",
+  "message": "Registro exitoso",
+  "token": "<jwt>"
 }
 ```
 
 ### Login
-POST /api/auth/login
-
-Request:
+`POST /api/auth/login`
 ```json
 {
-	"username": "juan",
-	"password": "123456"
+  "username": "juan",
+  "password": "secreto123"
 }
 ```
+Respuesta igual al registro (devuelve token).
 
-Response:
+### Cambiar contraseña
+`POST /api/auth/change-password`
+Header: `Authorization: Bearer <token>`
 ```json
 {
-	"username": "juan",
-	"message": "Login exitoso",
-	"accessToken": "<jwt>",
-	"refreshToken": "<refresh>"
+  "currentPassword": "secreto123",
+  "newPassword": "nuevoSecreto456"
 }
 ```
-
-### Refresh token
-POST /api/auth/refresh
-
-Request:
-```json
-{
-	"refreshToken": "<refresh>"
-}
-```
-
-Response:
-```json
-{
-	"username": "juan",
-	"message": "Token renovado",
-	"accessToken": "<jwt>",
-	"refreshToken": "<refresh>"
-}
-```
-
-### Logout
-POST /api/auth/logout
-
-Request:
-```json
-{
-	"refreshToken": "<refresh>"
-}
-```
-
-Response:
-```
-204 No Content
-```
-
-### Change password
-POST /api/auth/change-password
-
-Header:
-```
-Authorization: Bearer <accessToken>
-```
-
-Request:
-```json
-{
-	"currentPassword": "123456",
-	"newPassword": "nuevaClave123"
-}
-```
-
-Response:
-```
-204 No Content
-```
+Respuesta: `204 No Content`
 
 ## Errores
-El servicio responde con un JSON estándar cuando algo falla:
+Respuestas con formato consistente:
 ```json
 {
-	"timestamp": "2026-01-24T15:22:10.123Z",
-	"status": 400,
-	"error": "Bad Request",
-	"message": "Validación fallida",
-	"path": "/api/auth/register",
-	"fieldErrors": [
-		{ "field": "username", "message": "El nombre de usuario es obligatorio" }
-	]
+  "timestamp": "2026-01-26T15:22:10.123Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validación fallida",
+  "path": "/api/auth/register",
+  "fieldErrors": [
+    { "field": "username", "message": "El nombre de usuario es obligatorio" }
+  ]
 }
 ```
 
 ## Notas de seguridad
-- Los refresh tokens se almacenan en BD y se revocan en logout o cambio de contraseña.
-- Los access tokens son JWT firmados con HS256.
-- Usa un jwt.secret fuerte en entornos reales.
-
-## Roadmap (Funciones planeadas a futuro)
-- Verificación de email.
-- Recuperación de contraseña.
-- MFA.
+- Usa un `jwt.secret` largo y aleatorio en producción.
+- Los tokens son JWT HS256; cada petición debe llevar `Authorization: Bearer <token>`.
+- No hay refresh token: el cliente vuelve a hacer login cuando expire el token.
